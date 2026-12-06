@@ -32,11 +32,12 @@ export default function App() {
   const [tab, setTab] = useState<Tab>(() => (localStorage.getItem('hf-tab') as Tab) || 'today');
   const [msg, setMsg] = useState('');
   const [prof, setProf] = useState(false);
+  const [recovery, setRecovery] = useState(false);
   const [shared, setShared] = useState<string | null>(() => sharedLink());
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    const { data } = supabase.auth.onAuthStateChange((e, s) => { setSession(s); if (e === 'PASSWORD_RECOVERY') setRecovery(true); });
     return () => data.subscription.unsubscribe();
   }, []);
   useEffect(() => { if (shared) setTab('recipes'); }, [shared]);
@@ -65,6 +66,7 @@ export default function App() {
 
   if (session === undefined) return <div className="lock"><div className="spin" /></div>;
   if (!session || !ctx) return <Auth />;
+  if (recovery) return <NewPassword onDone={() => setRecovery(false)} />;
   if (ready && !d.members.some((m) => m.user_id === me)) {
     return (
       <div className="lock">
@@ -104,5 +106,27 @@ export default function App() {
         {msg && <div className="toast">{msg}</div>}
       </div>
     </AppCtx.Provider>
+  );
+}
+
+function NewPassword({ onDone }: { onDone: () => void }) {
+  const [pw, setPw] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  return (
+    <form className="lock" onSubmit={async (e) => {
+      e.preventDefault(); setBusy(true); setErr('');
+      const { error } = await supabase.auth.updateUser({ password: pw });
+      setBusy(false);
+      if (error) setErr(error.message); else onDone();
+    }}>
+      <h2>Set a new password</h2>
+      <p className="mute" style={{ maxWidth: 300 }}>This changes the password for this email everywhere it's used (Glint too).</p>
+      <div className="fields">
+        <label className="f">New password (at least 8 characters)<input type="password" value={pw} onChange={(e) => setPw(e.target.value)} minLength={8} autoComplete="new-password" required /></label>
+      </div>
+      {err && <p className="err">{err}</p>}
+      <button className="btn wide" style={{ maxWidth: 320 }} disabled={busy}>{busy ? 'Saving…' : 'Save password'}</button>
+    </form>
   );
 }

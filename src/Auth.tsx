@@ -10,6 +10,16 @@ export default function Auth() {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [info, setInfo] = useState('');
+
+  async function forgot() {
+    setErr(''); setInfo('');
+    if (!email.trim()) { setErr('Type your email first, then tap Forgot password.'); return; }
+    setBusy(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: location.origin + '/' });
+    setBusy(false);
+    if (error) setErr(error.message); else setInfo('Check your email for a link to set a new password. Open it on this phone.');
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault(); setBusy(true); setErr('');
@@ -33,7 +43,7 @@ export default function Auth() {
   return (
     <form className="lock" onSubmit={submit}>
       <img src="/icons/icon-192.png" width="72" height="72" alt="" style={{ borderRadius: 18 }} /><h2 style={{ fontSize: 34 }}>Home Food</h2>
-      <p className="small" style={{ maxWidth: 280 }}>Your recipes, your week, your budget. Joining needs the invite code. Already use Glint? Sign in with the same email and password, then use First time once.</p>
+      <p className="small" style={{ maxWidth: 280 }}>Your recipes, your week, your budget. Have an account (also from Glint)? Sign in. New here? Tap First time and use the invite code.</p>
       <div className="seg" style={{ width: '100%', maxWidth: 320 }}>
         <button type="button" className={mode === "in" ? "on" : ""} onClick={() => setMode('in')}>Sign in</button>
         <button type="button" className={mode === "join" ? "on" : ""} onClick={() => setMode('join')}>First time</button>
@@ -49,7 +59,9 @@ export default function Auth() {
             autoComplete={mode === 'join' ? 'new-password' : 'current-password'} required /></label>
       </div>
       {err && <p className="err">{err}</p>}
+      {info && <p className="small" style={{ maxWidth: 300 }}>{info}</p>}
       <button className="btn wide" disabled={busy} style={{ maxWidth: 320 }}>{busy ? 'One moment…' : mode === 'join' ? 'Join Home Food' : 'Sign in'}</button>
+      {mode === 'in' && <button type="button" className="btn sm plain" disabled={busy} onClick={forgot}>Forgot password?</button>}
     </form>
   );
 }
