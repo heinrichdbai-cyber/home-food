@@ -1,4 +1,4 @@
-# Home Food
+# Larder (was Home Food)
 
 Heinrich's personal food app (installable PWA): recipe book built only from YouTube videos he sends, weekly plan (breakfast, lunch, supper, snack), calorie tracking, pantry, shopping list (plan minus pantry, scaled to people fed) with a budget across Checkers, Pick n Pay and Woolies.
 

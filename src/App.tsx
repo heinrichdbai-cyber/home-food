@@ -71,7 +71,7 @@ export default function App() {
     return (
       <div className="lock">
         <h2>Almost there</h2>
-        <p className="mute" style={{ maxWidth: 300 }}>This account isn't in Home Food yet. Sign out, tap First time, and use the invite code with the same email and password.</p>
+        <p className="mute" style={{ maxWidth: 300 }}>This account isn't in Larder yet. Sign out, tap First time, and use the invite code with the same email and password.</p>
         <button className="btn" onClick={() => supabase.auth.signOut()}>Sign out</button>
       </div>
     );

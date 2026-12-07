@@ -13,8 +13,8 @@ export default defineConfig({
       injectManifest: { globPatterns: ['**/*.{js,css,html,png,svg,ico,webmanifest}'] },
       includeAssets: ['icons/*.png'],
       manifest: {
-        name: 'Home Food',
-        short_name: 'Home Food',
+        name: 'Larder',
+        short_name: 'Larder',
         description: 'Your recipes from YouTube, weekly plan, pantry, shopping and calories',
         theme_color: '#0f4c5c',
         background_color: '#edf4f2',
@@ -27,7 +27,7 @@ export default defineConfig({
           { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
           { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
-        // Android: Share a YouTube video -> Home Food opens /share?text=<link>
+        // Android: Share a YouTube video -> Larder opens /share?text=<link>
         share_target: { action: '/share', method: 'GET', params: { title: 'title', text: 'text', url: 'url' } },
       },
     }),

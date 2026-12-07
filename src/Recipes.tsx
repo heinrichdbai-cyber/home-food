@@ -23,7 +23,7 @@ export default function Recipes({ shared, clearShared }: { shared: string | null
       {d.recipes.length === 0 ? (
         <div className="empty">
           <p><b>Your recipe book is empty.</b></p>
-          <p>Find a recipe video on YouTube, tap <b>Share</b> and pick <b>Home Food</b> (Android, once the app is installed), or copy the link and tap Add a recipe. Instagram, Pinterest and recipe websites work too.</p>
+          <p>Find a recipe video on YouTube, tap <b>Share</b> and pick <b>Larder</b> (Android, once the app is installed), or copy the link and tap Add a recipe. Instagram, Pinterest and recipe websites work too.</p>
         </div>
       ) : (
         <>
@@ -89,7 +89,7 @@ function AddSheet({ initial, onClose, onDraft }: { initial: string | null; onClo
   return (
     <Sheet onClose={onClose}>
       <h2 style={{ fontSize: 22, marginBottom: 6 }}>Add a recipe</h2>
-      <p className="mute" style={{ marginTop: 0 }}>Paste a link from YouTube, Instagram, Pinterest or a recipe website. On Android you can also tap Share in those apps and pick Home Food.</p>
+      <p className="mute" style={{ marginTop: 0 }}>Paste a link from YouTube, Instagram, Pinterest or a recipe website. On Android you can also tap Share in those apps and pick Larder.</p>
       <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://..." inputMode="url" aria-label="Recipe link" />
       {showText ? (
         <label className="f" style={{ marginTop: 10 }}>Recipe text (caption, description or pinned comment)

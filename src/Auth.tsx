@@ -42,7 +42,7 @@ export default function Auth() {
 
   return (
     <form className="lock" onSubmit={submit}>
-      <img src="/icons/icon-192.png" width="72" height="72" alt="" style={{ borderRadius: 18 }} /><h2 style={{ fontSize: 34 }}>Home Food</h2>
+      <img src="/icons/icon-192.png" width="72" height="72" alt="" style={{ borderRadius: 18 }} /><h2 style={{ fontSize: 34 }}>Larder</h2>
       <p className="small" style={{ maxWidth: 280 }}>Your recipes, your week, your budget. Have an account (also from Glint)? Sign in. New here? Tap First time and use the invite code.</p>
       <div className="seg" style={{ width: '100%', maxWidth: 320 }}>
         <button type="button" className={mode === "in" ? "on" : ""} onClick={() => setMode('in')}>Sign in</button>
@@ -60,7 +60,7 @@ export default function Auth() {
       </div>
       {err && <p className="err">{err}</p>}
       {info && <p className="small" style={{ maxWidth: 300 }}>{info}</p>}
-      <button className="btn wide" disabled={busy} style={{ maxWidth: 320 }}>{busy ? 'One moment…' : mode === 'join' ? 'Join Home Food' : 'Sign in'}</button>
+      <button className="btn wide" disabled={busy} style={{ maxWidth: 320 }}>{busy ? 'One moment…' : mode === 'join' ? 'Join Larder' : 'Sign in'}</button>
       {mode === 'in' && <button type="button" className="btn sm plain" disabled={busy} onClick={forgot}>Forgot password?</button>}
     </form>
   );
