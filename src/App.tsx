@@ -72,7 +72,7 @@ export default function App() {
       <div className="lock">
         <h2>Almost there</h2>
         <p className="mute" style={{ maxWidth: 300 }}>This account isn't in Larder yet. Sign out, tap First time, and use the invite code with the same email and password.</p>
-        <button className="btn" onClick={() => supabase.auth.signOut()}>Sign out</button>
+        <button className="btn" onClick={() => supabase.auth.signOut({ scope: 'local' })}>Sign out</button>
       </div>
     );
   }
@@ -121,7 +121,7 @@ function NewPassword({ onDone }: { onDone: () => void }) {
       if (error) setErr(error.message); else onDone();
     }}>
       <h2>Set a new password</h2>
-      <p className="mute" style={{ maxWidth: 300 }}>This changes the password for this email everywhere it's used (Glint too).</p>
+      <p className="mute" style={{ maxWidth: 300 }}>This changes your password for Glint too, and signs you out of Glint. Sign in there again with this new password.</p>
       <div className="fields">
         <label className="f">New password (at least 8 characters)<input type="password" value={pw} onChange={(e) => setPw(e.target.value)} minLength={8} autoComplete="new-password" required /></label>
       </div>

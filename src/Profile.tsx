@@ -64,7 +64,7 @@ export default function ProfileSheet({ onClose }: { onClose: () => void }) {
         <div className="mute">Mifflin-St Jeor formula, times your activity, then {p.goal === 'lose' ? 'minus 500 to lose about 0.5 kg a week' : p.goal === 'gain' ? 'plus 300 to gain slowly' : 'kept as is'}.</div>
       </div>
       <button className="btn wide" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button>
-      <button className="btn wide plain" style={{ marginTop: 8 }} onClick={() => supabase.auth.signOut()}>Sign out</button>
+      <button className="btn wide plain" style={{ marginTop: 8 }} onClick={() => supabase.auth.signOut({ scope: 'local' })}>Sign out</button>
     </Sheet>
   );
 }
