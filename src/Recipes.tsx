@@ -18,12 +18,12 @@ export default function Recipes({ shared, clearShared }: { shared: string | null
 
   return (
     <>
-      <button className="btn wide" style={{ marginBottom: 12 }} onClick={() => setAdding(true)}>+ Add from YouTube</button>
+      <button className="btn wide" style={{ marginBottom: 12 }} onClick={() => setAdding(true)}>+ Add a recipe</button>
       {d.recipes.length > 4 && <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search your recipes" style={{ marginBottom: 10 }} />}
       {d.recipes.length === 0 ? (
         <div className="empty">
           <p><b>Your recipe book is empty.</b></p>
-          <p>Find a recipe video on YouTube, tap <b>Share</b> and pick <b>Home Food</b> (Android, once the app is installed), or copy the link and tap Add from YouTube.</p>
+          <p>Find a recipe video on YouTube, tap <b>Share</b> and pick <b>Home Food</b> (Android, once the app is installed), or copy the link and tap Add a recipe. Instagram, Pinterest and recipe websites work too.</p>
         </div>
       ) : (
         <>
@@ -88,19 +88,19 @@ function AddSheet({ initial, onClose, onDraft }: { initial: string | null; onClo
 
   return (
     <Sheet onClose={onClose}>
-      <h2 style={{ fontSize: 22, marginBottom: 6 }}>Add a recipe from YouTube</h2>
-      <p className="mute" style={{ marginTop: 0 }}>Paste the video link. On Android you can also tap Share under the video and pick Home Food.</p>
-      <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://youtu.be/..." inputMode="url" aria-label="YouTube link" />
+      <h2 style={{ fontSize: 22, marginBottom: 6 }}>Add a recipe</h2>
+      <p className="mute" style={{ marginTop: 0 }}>Paste a link from YouTube, Instagram, Pinterest or a recipe website. On Android you can also tap Share in those apps and pick Home Food.</p>
+      <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://..." inputMode="url" aria-label="Recipe link" />
       {showText ? (
-        <label className="f" style={{ marginTop: 10 }}>Recipe text (description or pinned comment)
-          <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste the ingredients and steps from the video's description" />
+        <label className="f" style={{ marginTop: 10 }}>Recipe text (caption, description or pinned comment)
+          <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste the ingredients and steps from the post or video" />
         </label>
       ) : <button className="btn sm plain" style={{ marginTop: 8 }} onClick={() => setShowText(true)}>Paste the recipe text instead</button>}
       {err && <p className="err">{err}</p>}
       <button className="btn wide" style={{ marginTop: 10 }} disabled={busy || (!url.trim() && !text.trim())} onClick={go}>
-        {busy ? 'Watching the video… (up to a minute)' : 'Make the recipe'}
+        {busy ? (/youtu/.test(url) ? 'Watching the video… (up to a minute)' : 'Reading the recipe…') : 'Make the recipe'}
       </button>
-      <p className="mute">Only what's in that video is used. If the video doesn't give an amount, you'll be asked instead of it guessing.</p>
+      <p className="mute">Only what's in that link is used. If it doesn't give an amount, you'll be asked instead of it guessing.</p>
     </Sheet>
   );
 }
@@ -230,7 +230,7 @@ function DetailSheet({ r, onClose, onEdit }: { r: Recipe; onClose: () => void; o
           ))}
         </ol>
       </>}
-      {r.video_url && <p><a href={r.video_url} target="_blank" rel="noreferrer">Watch the video on YouTube</a></p>}
+      {r.video_url && <p><a href={r.video_url} target="_blank" rel="noreferrer">{r.video_id ? 'Watch the video on YouTube' : 'Open the original recipe'}</a></p>}
       <div className="row" style={{ marginBottom: 8 }}>
         <button className="btn grow" onClick={() => setPlanning(true)}>Add to plan</button>
         <button className="btn ghost" onClick={onEdit}>Edit</button>

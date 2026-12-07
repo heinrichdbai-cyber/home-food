@@ -14,7 +14,7 @@ export function Sheet({ children, onClose }: { children: ReactNode; onClose: () 
   );
 }
 
-const COL = ['#e4572e', '#2f8f4e', '#b5651d', '#8a4fa3', '#2a7ab0', '#c99a06', '#d0435f'];
+const COL = ['#0f4c5c', '#1b8a83', '#3a7ca5', '#5b6fb3', '#2a9a82', '#7a5c9e', '#c07a52'];
 export const colorFor = (s: string) => COL[[...s].reduce((a, c) => a + c.charCodeAt(0), 0) % COL.length];
 export const thumbUrl = (r: Recipe) => (r.video_id ? `https://i.ytimg.com/vi/${r.video_id}/mqdefault.jpg` : null);
 

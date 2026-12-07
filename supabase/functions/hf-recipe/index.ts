@@ -63,6 +63,37 @@ async function youtubeText(id: string) {
   return { title, channel, description, transcript, seconds };
 }
 
+// Any other link (Instagram, Pinterest, TikTok, recipe websites): read the page's recipe data,
+// title and description. Instagram/TikTok often hide captions from servers; then the app asks to paste them.
+async function pageText(url: string) {
+  const out = { title: "", site: "", text: "" };
+  try {
+    const r = await fetch(url, { headers: { "User-Agent": UA, "Accept-Language": "en" }, redirect: "follow" });
+    const html = (await r.text()).slice(0, 2_000_000);
+    const meta = (k: string) => {
+      const m = html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${k}["'][^>]*content=(["'])([^>]*?)\\1`, "i")) ??
+        html.match(new RegExp(`<meta[^>]+content=(["'])([^>]*?)\\1[^>]*(?:property|name)=["']${k}["']`, "i"));
+      return m ? m[2].replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&#x27;/g, "'").replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))) : "";
+    };
+    out.title = meta("og:title") || (html.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1] ?? "");
+    out.site = meta("og:site_name") || new URL(r.url || url).hostname.replace(/^www\./, "");
+    const parts: string[] = [];
+    // schema.org Recipe (most recipe blogs, and many Pinterest destinations)
+    for (const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+      if (/Recipe/.test(m[1])) parts.push("RECIPE DATA:\n" + m[1].slice(0, 30000));
+    }
+    const desc = meta("og:description") || meta("description");
+    if (desc) parts.push("DESCRIPTION:\n" + desc);
+    out.text = parts.join("\n\n");
+  } catch { /* ignore */ }
+  return out;
+}
+
+const PHOTO_SCHEMA = {
+  type: "object", additionalProperties: false, required: ["label", "kcal", "protein", "carbs", "fat"],
+  properties: { label: { type: "string" }, kcal: { type: "integer" }, protein: { type: "number" }, carbs: { type: "number" }, fat: { type: "number" } },
+};
+
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
@@ -101,7 +132,7 @@ const SCHEMA = {
   },
 };
 
-const SYSTEM = `You turn ONE cooking video (the video itself, or its title, description and transcript) into a recipe card for a South African home cook.
+const SYSTEM = `You turn ONE cooking video or recipe post (the video itself, or its title, description, transcript, caption or recipe data) into a recipe card for a South African home cook.
 Strict rules:
 - Use only what the video says or shows in the text given. Never add ingredients, steps or amounts that are not there. Never invent a different recipe.
 - If the text has no recipe (not a cooking video, or nothing usable), set is_recipe false and explain in problem.
@@ -128,22 +159,22 @@ Deno.serve(async (req) => {
   if (!apiKey) return json({ error: "The recipe reader isn't switched on yet (GEMINI_API_KEY missing in Supabase secrets)." }, 503);
   const model = Deno.env.get("GEMINI_MODEL") ?? "gemini-3.8-flash";
 
-  let body: { url?: string; text?: string };
+  let body: { url?: string; text?: string; image?: string; mime?: string };
   try { body = await req.json(); } catch { return json({ error: "Bad request" }, 400); }
   const url = (body.url ?? "").trim();
   const pasted = (body.text ?? "").trim().slice(0, 60000);
   const id = url ? videoId(url) : null;
-  if (url && !id) return json({ error: "That doesn't look like a YouTube link." }, 400);
-  if (!id && !pasted) return json({ error: "Send a YouTube link or paste the recipe text." }, 400);
+  if (url && !/^https?:\/\//i.test(url)) return json({ error: "That doesn't look like a link." }, 400);
+  if (!url && !pasted && !body.image) return json({ error: "Send a link or paste the recipe text." }, 400);
 
-  async function gemini(parts: unknown[]) {
+  async function gemini(parts: unknown[], schemaObj: unknown = SCHEMA, system = SYSTEM) {
     const call = (schema: boolean) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: "POST",
       headers: { "x-goog-api-key": apiKey!, "Content-Type": "application/json" },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM + (schema ? "" : "\n\nReply with ONLY a JSON object with these fields: " + JSON.stringify(SCHEMA.properties)) }] },
+        systemInstruction: { parts: [{ text: system + (schema ? "" : "\n\nReply with ONLY a JSON object with these fields: " + JSON.stringify((schemaObj as { properties: unknown }).properties)) }] },
         contents: [{ role: "user", parts }],
-        generationConfig: { responseMimeType: "application/json", ...(schema ? { responseJsonSchema: SCHEMA } : {}), mediaResolution: "MEDIA_RESOLUTION_LOW", temperature: 0.2 },
+        generationConfig: { responseMimeType: "application/json", ...(schema ? { responseJsonSchema: schemaObj } : {}), mediaResolution: "MEDIA_RESOLUTION_LOW", temperature: 0.2 },
       }),
     });
     let r = await call(true);
@@ -163,6 +194,39 @@ Deno.serve(async (req) => {
     return json({ recipe: { ...r, channel: meta.channel || null, title: meta.title || null,
       video_url: id ? `https://www.youtube.com/watch?v=${id}` : null, video_id: id }, how });
   };
+
+  // Photo of something eaten: estimate calories.
+  if (body.image) {
+    if (body.image.length > 8_000_000) return json({ error: "Photo too big." }, 400);
+    try {
+      const r = await gemini([
+        { text: "Estimate this food for a calorie tracker: a short plain name (e.g. 'Toasted cheese sandwich') and total kcal, protein, carbs and fat for the whole portion shown." },
+        { inline_data: { mime_type: body.mime || "image/jpeg", data: body.image } },
+      ], PHOTO_SCHEMA, "You estimate the food in a photo for a South African calorie tracker. Be realistic about portion size. If it is not food, use label 'Not food' and 0 for all numbers.");
+      return json({ food: r });
+    } catch (e) {
+      console.error(e);
+      return json({ error: "Couldn't read the photo. Type the name and calories instead." }, 502);
+    }
+  }
+
+  // Not YouTube: read the web page (Instagram, Pinterest, recipe sites).
+  if (url && !id) {
+    const pg = await pageText(url);
+    const src = [pg.title && `TITLE: ${pg.title}`, pg.text, pasted && `TEXT PASTED BY THE USER (from the same post):\n${pasted}`].filter(Boolean).join("\n\n");
+    if (!pg.text && !pasted) {
+      return json({ need_text: true, title: pg.title, channel: pg.site,
+        error: `${pg.site || "That site"} didn't let me read the recipe. Open the post, copy the caption (ingredients and steps), and paste it below.` }, 200);
+    }
+    try {
+      const r = await gemini([{ text: src }]);
+      if (!r.is_recipe) return json({ error: r.problem || "That page doesn't seem to have a recipe in it.", need_text: true }, 422);
+      return json({ recipe: { ...r, channel: pg.site || null, title: pg.title || null, video_url: url, video_id: null }, how: "page" });
+    } catch (e) {
+      console.error(e);
+      return json({ error: "The recipe reader had a problem (maybe the free daily limit). Try again later." }, 502);
+    }
+  }
 
   // 1. Let Gemini watch the video itself (public videos only).
   let meta = { title: "", channel: "" };

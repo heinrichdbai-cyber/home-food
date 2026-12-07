@@ -32,7 +32,7 @@ export interface Recipe {
 export interface PlanItem { id: string; day: string; slot: Slot; recipe_id: string | null; label: string | null; kcal: number | null }
 export interface LogItem {
   id: string; user_id: string; day: string; slot: string | null; recipe_id: string | null;
-  label: string; kcal: number; protein: number; carbs: number; fat: number; created_at: string;
+  label: string; kcal: number; protein: number; carbs: number; fat: number; created_at: string; photo_path: string | null;
 }
 export interface PantryItem { id: string; name: string; qty: number; unit: Unit; place: Place; expires: string | null }
 export interface Price { id: string; item: string; shop: Shop; pack_qty: number; unit: Unit; price: number }
